@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Actuall</title>
+
+<style>
+:root{
+--bg:#0b0f14;
+--panel:#121826;
+--panel2:#0f1520;
+--text:#ffffff;
+--muted:#9aa3ad;
+--accent:#2bd576;
+--danger:#ef4444;
+--radius:22px;
+}
+
+*{box-sizing:border-box}
+html,body{
+margin:0;
+background:var(--bg);
+color:var(--text);
+font-family:-apple-system,BlinkMacSystemFont,"Inter","SF Pro Text",sans-serif;
+}
+
+/* SPLASH */
+#splash{
+position:fixed;inset:0;
+background:var(--bg);
+display:flex;
+align-items:center;
+justify-content:center;
+z-index:1000;
+animation:splashOut .9s ease forwards;
+animation-delay:1.4s;
+}
+#splash h1{
+font-size:42px;
+font-weight:700;
+letter-spacing:.2px;
+}
+@keyframes splashOut{to{opacity:0;pointer-events:none}}
+
+/* PIN LOCK */
+#lock{
+position:fixed;inset:0;
+background:var(--bg);
+display:flex;
+flex-direction:column;
+align-items:center;
+justify-content:center;
+z-index:900;
+}
+#lock.hidden{display:none}
+.pin-dots{display:flex;gap:14px;margin:24px 0}
+.dot{
+width:14px;height:14px;border-radius:50%;
+background:#1f2937;
+}
+.dot.filled{background:var(--accent)}
+.pin-pad{
+display:grid;
+grid-template-columns:repeat(3,72px);
+gap:14px;
+}
+.pin-pad button{
+width:72px;height:72px;
+border-radius:50%;
+border:none;
+background:#1a2233;
+color:white;
+font-size:20px;
+}
+.pin-error{
+color:var(--danger);
+height:18px;
+margin-top:12px;
+font-size:13px;
+}
+
+/* APP */
+.app{
+max-width:430px;
+margin:0 auto;
+padding:20px;
+padding-bottom:110px;
+}
+.screen{display:none}
+.screen.active{display:block}
+h2{font-size:22px;font-weight:600;margin-bottom:18px}
+
+/* CARD */
+.card{
+background:var(--panel);
+border-radius:var(--radius);
+padding:22px;
+margin-bottom:18px;
+box-shadow:0 24px 48px rgba(0,0,0,.45);
+}
+.label{font-size:13px;color:var(--muted)}
+.balance{
+font-size:44px;
+font-weight:700;
+letter-spacing:-1px;
+margin-top:6px;
+}
+
+/* BUTTONS */
+.actions{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:14px;
+margin-top:22px;
+}
+button{
+background:#1a2233;
+border:none;
+border-radius:16px;
+padding:14px;
+color:var(--text);
+font-size:15px;
+}
+button.primary{
+background:var(--accent);
+color:#08110c;
+font-weight:600;
+}
+button.danger{background:var(--danger)}
+
+/* TX */
+.tx{border-top:1px solid rgba(255,255,255,.06);margin-top:14px}
+.tx-item{
+display:flex;
+justify-content:space-between;
+padding:14px 0;
+font-size:14px;
+}
+.tx-item span{color:var(--muted)}
+
+/* NAV */
+.nav{
+position:fixed;
+bottom:0;left:0;right:0;
+background:var(--panel2);
+border-top:1px solid rgba(255,255,255,.06);
+display:flex;
+justify-content:space-around;
+padding:10px 0;
+}
+.nav button{
+background:none;
+color:var(--muted);
+font-size:13px;
+}
+.nav button.active{
+color:var(--accent);
+font-weight:600;
+}
+</style>
+</head>
+
+<body>
+
+<div id="splash"><h1>Actuall</h1></div>
+
+<div id="lock">
+<div class="label">Enter PIN</div>
+<div class="pin-dots">
+<div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
+</div>
+<div class="pin-pad">
+<button onclick="press(1)">1</button>
+<button onclick="press(2)">2</button>
+<button onclick="press(3)">3</button>
+<button onclick="press(4)">4</button>
+<button onclick="press(5)">5</button>
+<button onclick="press(6)">6</button>
+<button onclick="press(7)">7</button>
+<button onclick="press(8)">8</button>
+<button onclick="press(9)">9</button>
+<button onclick="clearPin()">⌫</button>
+<button onclick="press(0)">0</button>
+<button onclick="clearPin()">✕</button>
+</div>
+<div class="pin-error" id="pinError"></div>
+</div>
+
+<div class="app screen active" id="home">
+<h2>Home</h2>
+<div class="card">
+<div class="label">Available balance</div>
+<div class="balance" id="balance">$0.00</div>
+<div class="actions">
+<button class="primary" onclick="addMoney()">Add money</button>
+<button onclick="sendMoney()">Send</button>
+</div>
+</div>
+
+<div class="card">
+<div class="label">Recent activity</div>
+<div class="tx" id="tx"></div>
+</div>
+</div>
+
+<div class="app screen" id="cards">
+<h2>Cards</h2>
+<div class="card">
+<div class="label">Virtual debit card</div>
+<div style="font-size:18px;letter-spacing:2px;margin:18px 0">
+4000 1234 5678 9010
+</div>
+<div class="label">EXP 08/29 · CVV 302</div>
+</div>
+<button class="primary" onclick="toggleFreeze()" id="freezeBtn">Freeze card</button>
+</div>
+
+<div class="app screen" id="settings">
+<h2>Settings</h2>
+<div class="card">
+<p><b>Account</b><br>Actuall Personal</p>
+<p><b>Bank</b><br>ACTUALL FINANCIAL (Demo)</p>
+<p><b>Routing</b><br>110000000</p>
+<p><b>Account</b><br>000123456789</p>
+<p><b>IBAN</b><br>ACTU-DEMO-GB82-1234</p>
+</div>
+<button class="danger" onclick="resetAll()">Reset demo</button>
+</div>
+
+<div class="nav">
+<button class="active" onclick="show('home',this)">Home</button>
+<button onclick="show('cards',this)">Cards</button>
+<button onclick="show('settings',this)">Settings</button>
+</div>
+<script>
+const PIN="1988";
+let entered="";
+
+let state=JSON.parse(localStorage.getItem("actuall"))||{
+balance:0,
+currency:"USD",
+tx:[],
+locked:true,
+frozen:false
+};
+
+const bal=document.getElementById("balance");
+const txEl=document.getElementById("tx");
+const lock=document.getElementById("lock");
+const dots=document.querySelectorAll(".dot");
+const error=document.getElementById("pinError");
+const freezeBtn=document.getElementById("freezeBtn");
+
+function save(){localStorage.setItem("actuall",JSON.stringify(state))}
+
+function render(){
+bal.innerText=(state.currency==="USD"?"$":"€")+state.balance.toFixed(2);
+txEl.innerHTML="";
+state.tx.forEach(t=>{
+let d=document.createElement("div");
+d.className="tx-item";
+d.innerHTML=`<div>${t.label}</div><span>${t.amount}</span>`;
+txEl.appendChild(d);
+});
+lock.classList.toggle("hidden",!state.locked);
+freezeBtn.innerText=state.frozen?"Unfreeze card":"Freeze card";
+}
+
+function press(n){
+if(entered.length>=4)return;
+entered+=n;
+dots.forEach((d,i)=>d.classList.toggle("filled",i<entered.length));
+if(entered.length===4){
+if(entered===PIN){
+state.locked=false;
+save();render();
+clearPin();
+}else{
+error.innerText="Incorrect PIN";
+setTimeout(()=>{error.innerText="";clearPin()},800);
+}
+}
+}
+
+function clearPin(){
+entered="";
+dots.forEach(d=>d.classList.remove("filled"));
+}
+
+function addMoney(){
+let a=Number(prompt("Amount"));
+if(!a)return;
+state.balance+=a;
+state.tx.unshift({label:"Added money",amount:`+$${a.toFixed(2)}`});
+save();render();
+}
+
+function sendMoney(){
+if(state.frozen){alert("Card frozen");return}
+let a=Number(prompt("Amount"));
+if(!a)return;
+state.balance-=a;
+state.tx.unshift({label:"Sent money",amount:`-$${a.toFixed(2)}`});
+save();render();
+}
+
+function toggleFreeze(){
+state.frozen=!state.frozen;
+save();render();
+}
+
+function resetAll(){
+localStorage.clear();
+location.reload();
+}
+
+function show(id,btn){
+document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
+btn.classList.add("active");
+}
+
+render();
+</script>
+</body>
+</html>
+<script>
+/* --------- EXTENDED FEATURES --------- */
+
+const rates = {
+  USD: { USD:1, EUR:0.92, GBP:0.78 },
+  EUR: { EUR:1, USD:1.09, GBP:0.85 },
+  GBP: { GBP:1, USD:1.28, EUR:1.18 }
+};
+
+const merchants = [
+  { name:"Apple", icon:"🍎" },
+  { name:"Starbucks", icon:"☕" },
+  { name:"Uber", icon:"🚗" },
+  { name:"Amazon", icon:"📦" },
+  { name:"Spotify", icon:"🎵" }
+];
+
+if(!state.balances){
+  state.balances = { USD:0, EUR:0, GBP:0 };
+  state.currency = "USD";
+}
+
+function switchCurrency(cur){
+  state.currency = cur;
+  save(); render();
+}
+
+function convert(amount,to){
+  return amount * rates[state.currency][to];
+}
+
+function addMoney(){
+  let a = Number(prompt("Amount ("+state.currency+")"));
+  if(!a) return;
+  state.balances[state.currency] += a;
+
+  state.tx.unshift({
+    label:"Added money",
+    amount:`+${symbol()}${a.toFixed(2)}`,
+    icon:"➕"
+  });
+
+  save(); render();
+}
+
+function sendMoney(){
+  if(state.frozen){ alert("Card frozen"); return; }
+
+  let m = merchants[Math.floor(Math.random()*merchants.length)];
+  let a = Number(prompt("Amount ("+state.currency+")"));
+  if(!a) return;
+
+  state.balances[state.currency] -= a;
+
+  state.tx.unshift({
+    label: `${m.icon} ${m.name}`,
+    amount:`-${symbol()}${a.toFixed(2)}`,
+    icon:m.icon
+  });
+
+  save(); render();
+}
+
+function symbol(){
+  return state.currency==="USD"?"$":state.currency==="EUR"?"€":"£";
+}
+
+const balanceEl = document.getElementById("balance");
+
+const originalRender = render;
+render = function(){
+  balanceEl.innerText =
+    symbol() + state.balances[state.currency].toFixed(2);
+
+  txEl.innerHTML="";
+  state.tx.slice(0,8).forEach(t=>{
+    let d=document.createElement("div");
+    d.className="tx-item";
+    d.innerHTML=`<div>${t.label}</div><span>${t.amount}</span>`;
+    txEl.appendChild(d);
+  });
+
+  lock.classList.toggle("hidden",!state.locked);
+  freezeBtn.innerText=state.frozen?"Unfreeze card":"Freeze card";
+};
+
+render();
+</script>
+<script>
+/* --------- ONBOARDING --------- */
+
+if(!localStorage.getItem("onboarded")){
+  state.locked = true;
+  localStorage.setItem("onboarded","yes");
+  alert(
+    "Welcome to Actuall\n\n" +
+    "• Multi-currency wallet\n" +
+    "• Virtual cards\n" +
+    "• Demo transactions\n\n" +
+    "PIN: 1988"
+  );
+  save();
+}
+
+/* --------- INSTALL PROMPT (PWA FEEL) --------- */
+
+let deferredPrompt;
+window.addEventListener("beforeinstallprompt", e=>{
+  e.preventDefault();
+  deferredPrompt = e;
+  setTimeout(()=>{
+    if(confirm("Install Actuall on your device?")){
+      deferredPrompt.prompt();
+    }
+  }, 3000);
+});
+</script>
